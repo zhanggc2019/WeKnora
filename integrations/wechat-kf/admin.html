@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>微信客服配置 · WeKnora</title>
+  <style>
+    :root { color-scheme: light; --ink: #182d2b; --muted: #49625e; --accent: #075e50; --accent-dark: #03483e; --line: #d2ded9; --paper: #f2f6f3; --card: #ffffff; font-family: "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", sans-serif; color: var(--ink); background: var(--paper); }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-width: 280px; }
+    header { background: #0c352f; color: #f1fcf7; }
+    .bar, .content { width: min(1088px, calc(100% - 64px)); margin-inline: auto; }
+    .bar { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .wordmark { font-size: 19px; font-weight: 740; letter-spacing: -.03em; }
+    .local { font-size: 13px; color: #b6d7cd; }
+    .content { padding-block: 48px 64px; }
+    h1 { margin: 0; font-size: clamp(27px, 4vw, 40px); line-height: 1.25; letter-spacing: -.035em; }
+    .description { margin: 12px 0 32px; color: var(--muted); font-size: 15px; line-height: 1.65; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 245px); gap: 26px; align-items: start; }
+    form { border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+    section { padding: 24px 28px 28px; }
+    section + section { border-top: 1px solid var(--line); }
+    h2 { font-size: 17px; margin: 0 0 18px; line-height: 1.4; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px 20px; }
+    .control:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    label { font-size: 13px; font-weight: 650; display: block; margin: 0 0 7px; }
+    input:not([type=hidden]) { width: 100%; border: 1px solid #aebfba; border-radius: 6px; padding: 10px 11px; min-height: 43px; background: #fcfefd; color: var(--ink); font: inherit; font-size: 14px; }
+    input::placeholder { color: #627570; opacity: 1; }
+    input:focus-visible, button:focus-visible { outline: 3px solid #37a289; outline-offset: 2px; }
+    .actions { padding: 17px 28px; background: #f8fbf9; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .actions p { margin: 0; font-size: 13px; color: var(--muted); }
+    button { font: inherit; font-size: 14px; font-weight: 700; border: 0; border-radius: 6px; min-height: 42px; padding: 8px 20px; color: white; background: var(--accent); cursor: pointer; flex-shrink: 0; }
+    button:hover { background: var(--accent-dark); }
+    .notice { margin: 0 0 20px; padding: 13px 16px; border-radius: 7px; font-size: 14px; line-height: 1.5; }
+    .error { border: 1px solid #d1a399; background: #fff2ed; color: #7a3328; }
+    .success { border: 1px solid #95bea9; background: #edf9f2; color: #174838; }
+    aside { border-top: 3px solid #218674; padding: 20px 0 0; }
+    aside h2 { margin-bottom: 12px; }
+    aside p { margin: 12px 0 20px; color: var(--muted); line-height: 1.65; font-size: 13px; }
+    .status { display: inline-flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 5px; background: #e5ece7; color: #364e48; font-size: 13px; font-weight: 650; }
+    .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #6b7b70; }
+    .status.active { background: #dcefe4; color: #185641; }
+    .status.active::before { background: #248554; }
+    .callback { border-top: 1px solid var(--line); padding-top: 17px; }
+    code { font: 13px Consolas, "Courier New", monospace; overflow-wrap: anywhere; }
+    @media (max-width: 740px) { .bar, .content { width: calc(100% - 36px); } .content { padding-block: 32px 40px; } .layout { grid-template-columns: 1fr; gap: 24px; } }
+    @media (max-width: 480px) { .fields { grid-template-columns: 1fr; } section, .actions { padding-inline: 17px; } .actions { align-items: flex-start; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <header><div class="bar"><div class="wordmark">WeKnora</div><span class="local">本机管理</span></div></header>
+  <main class="content">
+    <h1>微信客服配置</h1>
+    <p class="description">连接企业微信客服账号，指定用于外部客户问答的知识库。</p>
+    {{if .Error}}<p class="notice error" role="alert">{{.Error}}</p>{{end}}
+    {{if .Saved}}<p class="notice success" role="status">配置已保存并生效。可以在企业微信管理后台校验回调。</p>{{end}}
+    <div class="layout">
+      <form method="post" action="/">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <section aria-labelledby="wechat-heading">
+          <h2 id="wechat-heading">企业微信客服</h2>
+          <div class="fields">{{range .WeChat}}{{template "field" .}}{{end}}</div>
+        </section>
+        <section aria-labelledby="weknora-heading">
+          <h2 id="weknora-heading">WeKnora 问答</h2>
+          <div class="fields">{{range .WeKnora}}{{template "field" .}}{{end}}</div>
+        </section>
+        <div class="actions"><p>保存后立即生效。</p><button type="submit">保存配置</button></div>
+      </form>
+      <aside aria-labelledby="status-heading">
+        <h2 id="status-heading">接入状态</h2>
+        {{if .Active}}<span class="status active">已启用</span><p>真实收发状态可用外部微信号发起一条咨询确认。</p>{{else}}<span class="status">待配置</span><p>填写客服凭据和知识库信息后启用接收消息。</p>{{end}}
+        <div class="callback"><h2>回调入口</h2><code>/callback</code><p>将公网 HTTPS 回调转发到客服回调端口。当前管理页面仅供本机访问。</p></div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
+{{define "field"}}
+<div class="control">
+  <label for="{{.Name}}">{{.Label}}</label>
+  <input id="{{.Name}}" name="{{.Name}}" type="{{.Type}}" {{if .Secret}}autocomplete="new-password"{{else}}autocomplete="off" value="{{.Value}}"{{end}} placeholder="{{.Placeholder}}" {{if .Required}}required{{end}} spellcheck="false" autocapitalize="none">
+</div>
+{{end}}

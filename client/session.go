@@ -262,6 +262,9 @@ type KnowledgeQARequest struct {
 	Images           []ImageAttachment `json:"images,omitempty"`          // Attached images for multimodal chat
 	Channel          string            `json:"channel,omitempty"`         // Source channel: "web", "api", "im", etc.
 	QuestionOrigin   *QuestionOrigin   `json:"question_origin,omitempty"` // Source of a picked suggested question
+
+	// ReasoningEffort optionally overrides the model's thinking setting.
+	ReasoningEffort string `json:"reasoning_effort,omitempty"`
 }
 
 // LLMToolCall represents a function/tool call from the LLM

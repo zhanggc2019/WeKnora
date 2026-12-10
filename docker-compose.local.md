@@ -123,37 +123,27 @@ docker compose -f docker-compose.local.yml config
 
 ## 4. 构建
 
-镜像有两种来源：**拉官方镜像**（默认）或**从源码构建**。
+DocReader 使用官方镜像。Windows 本地部署会在官方应用镜像基础上打包微信客服适配器，并构建带微信客服配置入口的前端。
 
 ### 4.1 拉取官方镜像
 
 ```cmd
-docker compose -f docker-compose.local.yml pull
+docker compose -f docker-compose.local.yml pull --ignore-buildable
 ```
 
 体积参考：app ≈1.7 GB、docreader ≈4.1 GB、ui ≈86 MB，首次拉取耗时取决于网速。
 
 ### 4.2 从源码构建
 
-三个镜像 tag 与编排中的引用一致，构建完成后直接 `up -d` 就会用本地镜像：
+先构建应用和前端，完成后 `up -d` 会使用生成的镜像：
 
 ```cmd
-:: 一键构建（需要 make + Git Bash）
-make docker-build-all
-```
-
-没有 `make` 时逐条执行：
-
-```cmd
-docker build -f docker/Dockerfile.app -t wechatopenai/weknora-app:latest .
-docker build -f docker/Dockerfile.docreader -t wechatopenai/weknora-docreader:latest .
-docker build -f frontend/Dockerfile -t wechatopenai/weknora-ui:latest frontend/
+docker compose -f docker-compose.local.yml build app frontend
 ```
 
 注意事项：
 
-- app 默认链接 Rust 编写的 anydoc，构建需要 Rust 工具链且耗时长。不需要时加 `--build-arg WITH_ANYDOC=0`。
-- **不要把本地构建和 `pull` 混用**：同名 tag 会被远程镜像覆盖。想同时保留两者，用独立 tag 构建并同步修改编排里的 `image`，或在 `.env` 里设 `WEKNORA_VERSION=dev` 后构建 `weknora-app:dev`。
+- 如需完整重编 WeKnora 后端，可先用 `docker/Dockerfile.app` 构建对应版本的官方命名镜像，再运行上述 Compose 构建命令打包适配器。
 - 纯前端改动可以只重建 ui，改 Go 代码只需重建 app。
 
 ---
@@ -327,13 +317,14 @@ docker cp pg:/tmp/WeKnora.dump ./WeKnora.dump
 ```cmd
 :: 1. 备份数据库（见上一节）
 :: 2. 拉新镜像
-docker compose -f docker-compose.local.yml pull
+docker compose -f docker-compose.local.yml pull --ignore-buildable
 :: 3. 重建
+docker compose -f docker-compose.local.yml build --pull app frontend
 docker compose -f docker-compose.local.yml up -d
 ```
 
 - 迁移在 app 启动时自动执行，`AUTO_MIGRATE=true`；
-- 指定版本：在 `.env` 里改 `WEKNORA_VERSION=v0.9.0` 再 `pull` + `up -d`；
+- 指定版本：在 `.env` 中更改 `WEKNORA_VERSION`，并按上述步骤重新拉取和构建。
 - 跨大版本升级前先读对应 release notes，部分版本要求先升级数据库扩展或更换签名算法；
 - 回滚镜像不会回滚数据库结构，降级前必须从备份恢复。
 
@@ -343,7 +334,7 @@ docker compose -f docker-compose.local.yml up -d
 
 ```cmd
 docker compose -f docker-compose.local.yml config          :: 校验并打印最终配置
-docker compose -f docker-compose.local.yml pull            :: 拉镜像
+docker compose -f docker-compose.local.yml pull --ignore-buildable :: 拉 DocReader 镜像
 docker compose -f docker-compose.local.yml up -d           :: 启动/重建
 docker compose -f docker-compose.local.yml ps              :: 状态
 docker compose -f docker-compose.local.yml logs -f app     :: 实时日志

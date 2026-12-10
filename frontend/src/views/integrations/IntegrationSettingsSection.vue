@@ -17,6 +17,7 @@
             </a>
           </p>
         </div>
+        <WechatKfSettings v-if="wechatKfEnabled" :can-configure="authStore.isSystemAdmin" />
         <IMChannelPanel v-model:filter-agent-id="filterAgentId" />
       </div>
 
@@ -54,7 +55,9 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import IMChannelPanel from '@/components/IMChannelPanel.vue'
+import WechatKfSettings from '@/views/integrations/WechatKfSettings.vue'
 import AgentEmbedChannelPanel from '@/components/AgentEmbedChannelPanel.vue'
 import ApiIntegrationSettings from '@/views/integrations/ApiIntegrationSettings.vue'
 import McpServerIntegrationSettings from '@/views/integrations/McpServerIntegrationSettings.vue'
@@ -65,6 +68,8 @@ import type { IntegrationTab } from '@/config/integrations'
 import { docsUrl } from '@/utils/docsUrl'
 
 const filterAgentId = ref('')
+const authStore = useAuthStore()
+const wechatKfEnabled = import.meta.env.VITE_WECHAT_KF_SETTINGS_ENABLED === 'true'
 
 defineProps<{
   tab: IntegrationTab
