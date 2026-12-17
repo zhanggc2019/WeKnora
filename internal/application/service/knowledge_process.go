@@ -206,6 +206,11 @@ func (s *knowledgeService) failKnowledgeAtEmbedding(
 // buildSplitterConfigFromChunking normalizes effective chunking settings with
 // the shared chunker defaults.
 func buildSplitterConfigFromChunking(cc types.ChunkingConfig) chunker.SplitterConfig {
+	// KB defaults and document overrides stored before validation can still
+	// reach workers on reparse. Bound them here without rewriting the record.
+	if cc.ChunkSize > 0 {
+		cc.ChunkSize = min(max(cc.ChunkSize, minChunkSize), maxChunkSize)
+	}
 	return chunker.NormalizeSplitterConfig(chunker.SplitterConfig{
 		ChunkSize:    cc.ChunkSize,
 		ChunkOverlap: cc.ChunkOverlap,
@@ -319,6 +324,12 @@ func (s *knowledgeService) processChunks(ctx context.Context,
 	kb *types.KnowledgeBase, knowledge *types.Knowledge, chunks []types.ParsedChunk,
 	opts ...ProcessChunksOptions,
 ) error {
+	activity := types.ModelActivityFromContext(ctx)
+	activity.KBID, activity.KBOwner, activity.DocumentID = kb.ID, kb.TenantID, knowledge.ID
+	if activity.Source == "" {
+		activity.Source = "ingestion"
+	}
+	ctx = types.WithModelActivity(ctx, activity)
 	// Get options
 	var options ProcessChunksOptions
 	if len(opts) > 0 {
@@ -671,13 +682,16 @@ func (s *knowledgeService) processChunks(ctx context.Context,
 			if aborted, status := s.isKnowledgeAborted(ctx, knowledge.TenantID, knowledge.ID); aborted {
 				return abortRetryErr(ctx, knowledge.ID, status)
 			}
-			// Map vector store / embedding rate-limit errors to a
-			// stable code so the UI can offer "retry later" hints.
+			// Map vector store / embedding errors to a stable code so
+			// the UI can offer actionable hints.
+			isPermanentEmbedding := errors.Is(err, retriever.ErrPermanentEmbedding)
 			code := werrors.ErrCodeVectorStoreWriteFailed
-			if isLikelyRateLimitError(err) {
+			if isPermanentEmbedding {
+				code = werrors.ErrCodeEmbeddingProviderFail
+			} else if isLikelyRateLimitError(err) {
 				code = werrors.ErrCodeEmbeddingRateLimit
 			}
-			if summaryTaskWillRetry(ctx) {
+			if !isPermanentEmbedding && summaryTaskWillRetry(ctx) {
 				s.failStageRetryable(ctx, knowledge.ID, types.StageEmbedding,
 					code, "batch index failed", err)
 				return fmt.Errorf("batch index: %w", err)
